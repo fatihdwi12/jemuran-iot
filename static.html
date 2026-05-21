@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kontrol Jemuran Otomatis</title>
+    <style>
+      /* Styling dasar */
+      body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(to bottom, #d4e4ff, #c2dbff);
+        color: #333;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+
+      .container {
+        background: white;
+        padding: 20px 30px;
+        border-radius: 15px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        max-width: 400px;
+        width: 100%;
+      }
+
+      h1 {
+        font-size: 24px;
+        margin-bottom: 20px;
+      }
+
+      .status-box {
+        padding: 15px;
+        background: #f0f8ff;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        text-align: left;
+      }
+
+      .btn {
+        padding: 10px 20px;
+        margin: 10px 5px;
+        background: #4caf50;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 16px;
+      }
+
+      .btn:hover {
+        background: #45a049;
+      }
+
+      .btn-danger {
+        background: #f44336;
+      }
+
+      .btn-danger:hover {
+        background: #e53935;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Kontrol Jemuran Otomatis</h1>
+
+      <div class="status-box">
+        <strong>Status:</strong>
+        <p id="statusText">Mendapatkan status...</p>
+      </div>
+
+      <button class="btn" onclick="setMode('manual')">Mode Manual</button>
+      <button class="btn" onclick="setMode('otomatis')">Mode Otomatis</button>
+      <button class="btn" onclick="moveServo(0)">Jemuran Keluar</button>
+      <button class="btn btn-danger" onclick="moveServo(180)">
+        Jemuran Masuk
+      </button>
+    </div>
+
+    <script>
+      const ESP_IP = "http://<IP_ESP32>"; // Ganti <IP_ESP32> dengan alamat IP ESP32 Anda
+
+      // Fungsi untuk mendapatkan status dari ESP32
+      function getStatus() {
+        fetch(`${ESP_IP}/status`)
+          .then((response) => response.json())
+          .then((data) => {
+            const { ldrValue, rainValue, servoPosition, autoMode } = data;
+            const mode = autoMode ? "Otomatis" : "Manual";
+
+            document.getElementById("statusText").innerHTML = `
+            <strong>Mode:</strong> ${mode}<br>
+            <strong>Posisi Servo:</strong> ${servoPosition}°<br>
+            <strong>Sensor Cahaya:</strong> ${ldrValue}<br>
+            <strong>Sensor Hujan:</strong> ${
+              rainValue === 0 ? "Hujan" : "Tidak Hujan"
+            }
+          `;
+          })
+          .catch((error) => {
+            console.error("Error mendapatkan status:", error);
+            document.getElementById("statusText").textContent =
+              "Gagal mendapatkan status.";
+          });
+      }
+
+      // Fungsi untuk mengatur mode
+      function setMode(mode) {
+        fetch(`${ESP_IP}/set`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ mode }),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            alert(data.message);
+            getStatus(); // Perbarui status
+          })
+          .catch((error) => {
+            console.error("Error mengatur mode:", error);
+          });
+      }
+
+      // Fungsi untuk menggerakkan servo
+      function moveServo(position) {
+        fetch(`${ESP_IP}/set`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ mode: "manual", servo: position }),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            alert(data.message);
+            getStatus(); // Perbarui status
+          })
+          .catch((error) => {
+            console.error("Error menggerakkan servo:", error);
+          });
+      }
+
+      // Panggil fungsi getStatus setiap 5 detik untuk memperbarui status secara berkala
+      setInterval(getStatus, 5000);
+      getStatus(); // Panggil sekali saat pertama kali halaman dimuat
+    </script>
+  </body>
+</html>
